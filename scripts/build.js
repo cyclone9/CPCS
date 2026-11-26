@@ -1,7 +1,9 @@
-// Builds the static site into dist/: src/ with interface text filled in, assets/, the vendored PNG encoder and LICENSE.
+// Builds the static site into dist/: src/ with interface text filled in, assets/, the vendored PNG encoder, LICENSE
+// and the service worker's precache list.
 // Usage: npm run build
-import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { join, dirname, relative, sep } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { S } from '../src/js/strings.js';
 import { START_YEAR } from '../src/js/years.js';
@@ -44,4 +46,17 @@ const html = readFileSync(page, 'utf8').replace(/\{\{(\w+)\}\}/g, (_, key) => {
 });
 writeFileSync(page, html);
 
-console.log(`built ${dist}`);
+// Sorted walk so the list and the hash, and so dist/, are the same on every build of the same sources.
+const files = readdirSync(dist, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => relative(dist, join(entry.parentPath, entry.name)).split(sep).join('/'))
+  .filter((file) => file !== 'sw.js')
+  .sort();
+const hash = createHash('sha256');
+for (const file of files) hash.update(`${file}\0`).update(readFileSync(join(dist, file))).update('\0');
+const worker = join(dist, 'sw.js');
+const sw = readFileSync(worker, 'utf8');
+if (!sw.includes("'%CACHE%'") || !sw.includes('[/* FILES */]')) throw new Error('sw.js: placeholders are missing');
+writeFileSync(worker, sw.replace("'%CACHE%'", JSON.stringify(`cpcs-${hash.digest('hex').slice(0, 16)}`)).replace('[/* FILES */]', JSON.stringify(files)));
+
+console.log(`built ${dist}, ${files.length} files precached`);

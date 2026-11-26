@@ -2,24 +2,32 @@
   font-family: Vazirmatn;
   font-weight: 400;
   font-display: swap;
-  src: url("../assets/fonts/Vazirmatn-Regular.ttf") format("truetype");
+  src: url("../assets/fonts/Vazirmatn-Regular.woff2") format("woff2");
 }
 @font-face {
   font-family: Vazirmatn;
   font-weight: 500;
   font-display: swap;
-  src: url("../assets/fonts/Vazirmatn-Medium.ttf") format("truetype");
+  src: url("../assets/fonts/Vazirmatn-Medium.woff2") format("woff2");
 }
 @font-face {
   font-family: Vazirmatn;
   font-weight: 700;
   font-display: swap;
-  src: url("../assets/fonts/Vazirmatn-Bold.ttf") format("truetype");
+  src: url("../assets/fonts/Vazirmatn-Bold.woff2") format("woff2");
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
 html { color-scheme: dark; }
+/* Derived from the aliases, so both themes follow: hairlines from the text colour, one control radius, one easing. */
+:root {
+  --line: color-mix(in srgb, var(--cpcs-color-text) 10%, transparent);
+  --line-strong: color-mix(in srgb, var(--cpcs-color-text) 22%, transparent);
+  --radius-control: 0.625rem;
+  --radius-panel: 1rem;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
 html[data-theme="light"] { color-scheme: light; }
 
 body {
@@ -69,9 +77,9 @@ a { color: var(--cpcs-color-accent); }
 [data-theme="light"] .lockup-on-dark { display: none; }
 [data-theme="light"] .lockup-on-light { display: block; }
 .tagline {
-  margin: 0.35rem 0 0;
+  margin: 0.25rem 0 0;
   color: var(--cpcs-color-muted);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .noscript { padding: 0 1rem; color: var(--cpcs-color-accent); }
@@ -89,10 +97,10 @@ a { color: var(--cpcs-color-accent); }
   gap: 1.25rem;
 }
 
-/* No panel fill: the default card colour is Slate, the dark theme's surface. */
-.preview, .editor {
-  border: 1px solid var(--cpcs-color-surface);
-  border-radius: 1rem;
+/* No frame round the card: it is the one bright thing on the page. The form keeps a hairline panel. */
+.editor {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
   padding: 1rem;
 }
 .card {
@@ -100,7 +108,10 @@ a { color: var(--cpcs-color-accent); }
   width: 100%;
   height: auto;
   aspect-ratio: 856 / 540;
+  margin-inline: auto;
 }
+/* On the light page the card lifts off the paper like the object it is; the export draws from the SVG, not this. */
+[data-theme="light"] .card { filter: drop-shadow(0 0.5rem 1.25rem color-mix(in srgb, var(--cpcs-ink) 14%, transparent)); }
 
 @media (min-width: 900px) {
   .studio {
@@ -114,15 +125,17 @@ a { color: var(--cpcs-color-accent); }
   .preview-col { grid-area: preview; align-self: stretch; }
   .preview {
     position: sticky;
-    top: 1rem;
-    padding: 2rem;
+    top: 1.5rem;
   }
+  .card { max-width: 44rem; }
 }
 
 /* Form */
-.editor { display: grid; gap: 1.1rem; }
+.editor { display: grid; gap: 1.25rem; }
 
-.field { display: grid; gap: 0.4rem; min-width: 0; }
+.field { display: grid; gap: 0.5rem; min-width: 0; }
+/* Two groups without new words: what is on the card above the line, how the image looks below it. */
+.editor > .field:has(#shop-on) { padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
 
 fieldset.field {
   margin: 0;
@@ -131,17 +144,18 @@ fieldset.field {
 }
 
 label, legend { font-weight: 500; }
-legend { padding: 0; margin-bottom: 0.4rem; }
+legend { padding: 0; margin-bottom: 0.5rem; }
 
 input[type="text"] {
   width: 100%;
-  min-height: 2.9rem;
-  padding: 0.55rem 0.8rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid var(--cpcs-color-border);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-control);
   background: var(--cpcs-color-surface);
   color: var(--cpcs-color-text);
   font: inherit;
+  transition: border-color 0.15s var(--ease);
 }
 input::placeholder { color: var(--cpcs-color-muted); opacity: 1; }
 
@@ -159,25 +173,87 @@ input.digits {
   letter-spacing: 0;
 }
 
-.choice { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
-.choice legend { width: 100%; }
-.choice label, .check, .switch {
+.check, .switch {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  min-height: 2.75rem;
   font-weight: 400;
   cursor: pointer;
 }
 input[type="radio"], input[type="checkbox"] {
   accent-color: var(--cpcs-color-accent);
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.25rem;
+  height: 1.25rem;
   margin: 0;
 }
-.switch { font-weight: 500; }
 
-.iban-box, .shop-box { display: grid; gap: 0.4rem; }
-.shop-box > label { margin-top: 0.35rem; }
+/* Options as one row of equal segments, each a full touch target. The radio stays the real control over its
+   segment (arrow keys, form semantics); the span beside it draws the state, so no :has() is needed. */
+.choice { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.choice legend { width: 100%; }
+.choice label { position: relative; flex: 1 1 0; display: flex; font-weight: 400; cursor: pointer; }
+.choice input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.choice span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  line-height: 1.4;
+  text-align: center;
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+.choice input:checked + span {
+  border-color: var(--cpcs-color-accent);
+  box-shadow: inset 0 0 0 1px var(--cpcs-color-accent);
+  font-weight: 500;
+}
+.choice input:focus-visible + span { outline: 2px solid var(--cpcs-color-accent); outline-offset: 2px; }
+@media (hover: hover) {
+  .choice label:hover input:not(:checked) + span { border-color: var(--cpcs-color-border); }
+}
+
+/* The two section switches: the label at the start, the switch at the end of the row. */
+.switch { display: flex; justify-content: space-between; font-weight: 500; }
+.switch input[type="checkbox"] {
+  --knob: 1.125rem;
+  order: 2;
+  flex: none;
+  position: relative;
+  width: 2.75rem;
+  height: 1.625rem;
+  border: 1px solid var(--cpcs-color-border);
+  border-radius: 0.8125rem;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+.switch input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0.1875rem; /* physical: a logical inset on an input's pseudo-element resolves left to right in Chrome */
+  width: var(--knob);
+  height: var(--knob);
+  border-radius: 50%;
+  background: var(--cpcs-color-muted);
+  translate: 0 -50%;
+  transition: translate 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+.switch input[type="checkbox"]:checked { border-color: var(--cpcs-color-accent); background: var(--cpcs-color-accent); }
+/* The page is right to left, so on means the knob moves left. */
+.switch input[type="checkbox"]:checked::before {
+  background: var(--cpcs-color-on-accent);
+  translate: calc(-1 * (2.75rem - 2px - var(--knob) - 0.375rem)) -50%;
+}
+
+.iban-box, .shop-box { display: grid; gap: 0.5rem; }
+.shop-box > label { margin-top: 0.5rem; }
 .logo-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 /* A real file input, hidden but focusable inside its label, so the label looks like a button and the
    keyboard still opens the picker. */
@@ -185,10 +261,10 @@ input[type="radio"], input[type="checkbox"] {
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 2.6rem;
-  padding: 0.3rem 0.9rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--cpcs-color-border);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-control);
   color: var(--cpcs-color-text);
   font-weight: 400;
   cursor: pointer;
@@ -223,7 +299,7 @@ input[type="radio"], input[type="checkbox"] {
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 0.45rem;
+  border-radius: 0.5rem;
   background: transparent;
   color: var(--cpcs-color-muted);
 }
@@ -258,16 +334,16 @@ input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--cpcs-color-border);
-  border-radius: 0.6rem;
+  border-radius: 0.75rem;
   background: var(--cpcs-color-surface);
 }
 .combo-option, .combo-empty {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.75rem;
   min-height: 2.75rem;
-  padding: 0.3rem 0.6rem;
-  border-radius: 0.45rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
 }
 .combo-option { cursor: pointer; }
 .combo-option[aria-selected="true"] {
@@ -277,7 +353,7 @@ input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none
 @media (hover: hover) {
   .combo-option:hover { background: var(--cpcs-color-bg); }
 }
-.combo-option.is-current { font-weight: 700; }
+.combo-option.is-current { font-weight: 500; }
 .combo-empty { color: var(--cpcs-color-muted); }
 .combo-logo {
   flex: none;
@@ -291,25 +367,29 @@ input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none
 .color-row { display: flex; gap: 0.75rem; align-items: center; }
 input[type="color"] {
   width: 3.5rem;
-  height: 2.6rem;
-  padding: 0.2rem;
+  height: 2.75rem;
+  padding: 0.25rem;
   border: 1px solid var(--cpcs-color-border);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-control);
   background: var(--cpcs-color-surface);
   cursor: pointer;
 }
+/* Nested radius: the control's 10 less its 4 of padding. */
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 0.375rem; }
+input[type="color"]::-moz-color-swatch { border: 0; border-radius: 0.375rem; }
 
-.hint { margin: 0; color: var(--cpcs-color-muted); font-size: 0.85rem; }
+.hint { margin: 0; color: var(--cpcs-color-muted); font-size: 0.875rem; }
 
 /* Status lines and notices */
-.status { margin: 0; min-height: 0; font-size: 0.9rem; color: var(--cpcs-color-muted); }
+.status { margin: 0; min-height: 0; font-size: 0.875rem; color: var(--cpcs-color-muted); }
 .status:empty { display: none; }
 .status[data-tone="error"] { color: var(--cpcs-color-accent); font-weight: 500; }
 .status[data-tone="ok"] { color: var(--cpcs-color-muted); }
 .status[data-tone="info"],
 .status[data-tone="warning"] {
-  padding: 0.6rem 0.8rem;
-  border-radius: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-control);
   background: var(--cpcs-color-surface);
   color: var(--cpcs-color-text);
   border-inline-start: 3px solid var(--cpcs-color-border);
@@ -323,24 +403,39 @@ input[type="color"] {
 /* Buttons */
 button {
   font: inherit;
-  min-height: 2.9rem;
-  padding: 0.5rem 1.2rem;
-  border-radius: 0.6rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: var(--radius-control);
   cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease), scale 0.1s var(--ease);
 }
 button:disabled { cursor: not-allowed; opacity: 0.45; }
+button:active:not(:disabled) { scale: 0.98; }
 .primary {
   border: 0;
   background: var(--cpcs-color-accent);
   color: var(--cpcs-color-on-accent);
-  font-weight: 700;
+  font-weight: 500;
 }
-.secondary, .ghost, .theme-toggle {
+.secondary, .ghost {
   border: 1px solid var(--cpcs-color-border);
   background: transparent;
   color: var(--cpcs-color-text);
 }
-.ghost { min-height: 2.6rem; padding: 0.3rem 0.9rem; }
+.theme-toggle {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--cpcs-color-text);
+}
+/* Hover moves toward the text colour: lighter on the dark page, darker on the light one, so contrast only grows. */
+@media (hover: hover) {
+  .primary:hover:not(:disabled) { background: color-mix(in srgb, var(--cpcs-color-accent) 88%, var(--cpcs-color-text)); }
+  .secondary:hover:not(:disabled), .ghost:hover:not(:disabled), .theme-toggle:hover, .file-pick:hover {
+    background: color-mix(in srgb, var(--cpcs-color-text) 6%, transparent);
+  }
+}
+.ghost { min-height: 2.75rem; padding: 0.5rem 1rem; }
 .to-top {
   display: inline-grid;
   place-items: center;
@@ -357,10 +452,12 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   height: 2.75rem;
   min-height: 0;
   padding: 0;
-  border-radius: 50%;
 }
 /* The notices sit under both columns, outside the sticky preview's grid. */
-.notices { margin-top: 1.5rem; }
+.notices { display: grid; gap: 0.75rem; margin-top: 2rem; }
+@media (min-width: 900px) {
+  .notices { grid-template-columns: 1fr 1fr; }
+}
 
 /* Stepped with the <source> breakpoints in index.html, so each image shows at its own size. The space is
    reserved here, not with width and height attributes: filter lists match img[width="728"][height="90"]. */
@@ -369,7 +466,8 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   width: 100%;
   justify-self: center;
 }
-.cpck a { display: block; border-radius: 0.6rem; }
+.cpck > a { display: block; border-radius: var(--radius-control); }
+.cpck-stores { margin: 0.5rem 0 0; text-align: center; color: var(--cpcs-color-muted); font-size: 0.85rem; }
 .cpck img { display: block; width: 100%; height: auto; aspect-ratio: 320 / 100; }
 @media (min-width: 480px) {
   .cpck { max-width: 468px; }
@@ -390,8 +488,8 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   inset-inline-end: -0.5rem;
   display: inline-grid;
   place-items: center;
-  width: 1.625rem;
-  height: 1.625rem;
+  width: 1.75rem;
+  height: 1.75rem;
   min-height: 0;
   padding: 0;
   border: 1px solid var(--cpcs-color-border);
@@ -399,7 +497,69 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   background: var(--cpcs-color-bg);
   color: var(--cpcs-color-text);
 }
+/* A 44 px hit area round the small round button, without growing what is drawn over the image. */
+.cpck-close::before { content: ""; position: absolute; inset: -0.5rem; }
 .cpck-close svg { display: block; }
+
+/* The install guide, a modal on phones only. ::backdrop inherits the theme tokens in current browsers
+   (Chrome 122, Safari 17.4, Firefox 120); older ones show it undimmed. */
+/* Sits low, by the thumb and the browser's own menus that the steps point to. */
+.install {
+  width: calc(100% - 2rem);
+  max-width: 24rem;
+  margin-block: auto calc(1rem + env(safe-area-inset-bottom, 0px));
+  padding: 1.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--cpcs-color-surface);
+  color: var(--cpcs-color-text);
+}
+@media (min-width: 560px) {
+  .install { margin-block: auto; }
+}
+.install::backdrop { background: color-mix(in srgb, var(--cpcs-color-bg) 80%, transparent); }
+.install-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.install h2 { margin: 0; font-size: 1.25rem; font-weight: 500; line-height: 1.4; }
+.install p { margin: 0.5rem 0 0; color: var(--cpcs-color-muted); }
+/* 44 px target; the negative margin keeps the drawn X on the panel's padding line. */
+.install-x {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 0;
+  margin-inline-end: -0.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--cpcs-color-muted);
+}
+.install-x:hover { color: var(--cpcs-color-text); }
+/* Persian step numbers (the default decimal markers draw 1. 2. 3.), each in a small round tag. */
+.install-steps { display: grid; gap: 0.75rem; margin: 1.25rem 0 0; padding: 0; list-style: none; counter-reset: step; line-height: 1.75; }
+.install-steps li { position: relative; min-height: 1.75rem; padding-inline-start: 2.5rem; counter-increment: step; }
+.install-steps li::before {
+  content: counter(step, persian);
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+}
+/* The English menu names stay whole: «Create / shortcut» split over two lines reads as two items. */
+.install-steps bdi { white-space: nowrap; }
+.install-icon { display: inline-block; vertical-align: -0.2em; color: var(--cpcs-color-accent); }
+.install-actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
+.install-actions button { flex: 1; }
+
 
 .icon { display: block; }
 .icon-moon { display: none; }
@@ -412,8 +572,8 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   z-index: 10;
   inset-inline-end: calc(1rem + env(safe-area-inset-left, 0px));
   bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  border: 1px solid var(--cpcs-color-border);
-  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
   background: var(--cpcs-color-surface);
   color: var(--cpcs-color-text);
   opacity: 0;
@@ -425,22 +585,48 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   visibility: visible;
   transition: opacity 0.2s;
 }
+/* In-page launch screen for the installed iPhone app (theme-init.js sets .launch-on). It fades by itself after 3 s
+   in case the script never gets to add .ready. */
+.launch { display: none; }
+.launch-on .launch {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  background: var(--cpcs-color-bg);
+  color: var(--cpcs-color-text);
+  animation: launch-out 0.3s 3s forwards;
+}
+.launch img { width: 128px; height: 128px; }
+.launch p { margin: 0; font-size: 1.5rem; font-weight: 500; }
+.ready .launch { animation: launch-out 0.3s forwards; }
+@keyframes launch-out { to { opacity: 0; visibility: hidden; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .to-top, .to-top.is-shown { transition: none; }
+  *, *::before { transition: none !important; }
+  .launch { animation-duration: 0s !important; }
+  button:active:not(:disabled) { scale: none; }
 }
 
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-.actions .primary { flex: 1 1 12rem; }
+/* Download on its own row; copy and share split the next one, or one fills it when the other is hidden. */
+.actions .primary { flex: 1 1 100%; }
+.actions .secondary { flex: 1 1 0; }
 .actions .status { flex-basis: 100%; }
 
 /* Footer */
 .bottom {
   max-width: 76rem;
   margin: 0 auto;
-  padding: 1rem 1rem 2rem;
-  border-top: 1px solid var(--cpcs-color-surface);
+  padding: 1.5rem 1rem 1rem;
+  border-top: 1px solid var(--line);
   color: var(--cpcs-color-muted);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  text-align: center;
 }
 .bottom p { margin: 0.25rem 0; }
 .motto { color: var(--cpcs-color-text); }
@@ -448,21 +634,20 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .notice {
   display: flex;
   align-items: flex-start;
-  gap: 0.6rem;
-  margin: 0.75rem 0;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid color-mix(in srgb, var(--cpcs-color-accent) 45%, transparent);
-  border-radius: 0.6rem;
-  background: color-mix(in srgb, var(--cpcs-color-accent) 7%, var(--cpcs-color-bg));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
   color: var(--cpcs-color-text);
 }
 .notice p { margin: 0; }
-.notice-icon { flex: none; margin-top: 0.2rem; color: var(--cpcs-color-accent); }
+.notice-icon { flex: none; margin-top: 0.25rem; color: var(--cpcs-color-muted); }
 
 .bottom .copyright {
   margin-top: 1rem;
   text-align: center;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 /* Break only between the parts, never inside one; on a phone, one part per line. */
 .copyright .part { white-space: nowrap; }

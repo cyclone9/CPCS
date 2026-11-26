@@ -6,12 +6,17 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark light">
+<!-- iOS shows the startup images below only to a Home Screen app in this standalone mode (Apple, Configuring Web Applications). -->
+<meta name="theme-color" content="#1B1417" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F7F2F3" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>{{pageTitle}}</title>
 <meta name="description" content="{{metaDescription}}">
 <link rel="icon" href="assets/favicon/favicon.ico" sizes="48x48">
 <link rel="icon" href="assets/favicon/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon.png">
-<link rel="manifest" href="assets/favicon/site.webmanifest">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="assets/tokens.css">
 <link rel="stylesheet" href="css/app.css">
 <script src="js/theme-init.js"></script>
@@ -20,6 +25,7 @@
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
+<div class="launch" aria-hidden="true"><img src="assets/favicon/icon-512.png" alt=""><p>{{pageTitle}}</p></div>
 <header class="top" id="top" tabindex="-1">
   <div class="brand">
     <img class="lockup lockup-on-dark" src="assets/logo/cpcs-lockup-fa-on-dark.svg" alt="{{logoAlt}}" width="186" height="30">
@@ -77,7 +83,7 @@
     </div>
 
     <div class="field">
-      <label class="switch"><input type="checkbox" id="iban-on"><span>{{ibanToggle}}</span></label>
+      <label class="switch"><input type="checkbox" id="iban-on" role="switch"><span>{{ibanToggle}}</span></label>
       <div class="iban-box" id="iban-box" hidden>
         <label for="iban" class="visually-hidden">{{ibanLabel}}</label>
         <div class="clearable">
@@ -90,7 +96,7 @@
     </div>
 
     <div class="field">
-      <label class="switch"><input type="checkbox" id="shop-on"><span>{{shopToggle}}</span></label>
+      <label class="switch"><input type="checkbox" id="shop-on" role="switch"><span>{{shopToggle}}</span></label>
       <div class="shop-box" id="shop-box" hidden>
         <div class="logo-row">
           <label class="file-pick"><input type="file" id="shop-logo" class="visually-hidden" accept=".png,.svg,image/png,image/svg+xml" aria-describedby="shop-logo-status shop-logo-hint"><span>{{shopLogoPick}}</span></label>
@@ -155,6 +161,7 @@
         <img src="assets/cpck/cpck-320by100.png" alt="{{cpckAlt}}" decoding="async">
       </picture>
     </a>
+    <p class="cpck-stores"><a href="https://cafebazaar.ir/app/ir.cyclone9.cpck" target="_blank" rel="noopener noreferrer">{{cpckBazaar}}</a> · <a href="https://myket.ir/app/ir.cyclone9.cpck" target="_blank" rel="noopener noreferrer">{{cpckMyket}}</a></p>
     <button type="button" class="cpck-close" id="cpck-close" aria-label="{{cpckClose}}" title="{{cpckClose}}"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </aside>
 </div>
@@ -173,9 +180,31 @@
 
 <footer class="bottom">
   <p class="motto">{{motto}}</p>
-  <p class="links"><a href="https://cyclone9.dev/cpcs" rel="noopener">{{productLink}}</a> · <a href="https://github.com/cyclone9/CPCS" rel="noopener">{{codeLink}}</a> · <a href="https://cafebazaar.ir/app/ir.cyclone9.cpck" target="_blank" rel="noopener noreferrer">{{cpckStoreLink}}</a></p>
+  <p class="links"><a href="https://cyclone9.dev/cpcs" rel="noopener">{{productLink}}</a> · <a href="https://github.com/cyclone9/CPCS" rel="noopener">{{codeLink}}</a> · {{cpckFooter}} <a href="https://cafebazaar.ir/app/ir.cyclone9.cpck" target="_blank" rel="noopener noreferrer">{{cpckBazaar}}</a> · <a href="https://myket.ir/app/ir.cyclone9.cpck" target="_blank" rel="noopener noreferrer">{{cpckMyket}}</a></p>
   <p class="copyright" dir="ltr" lang="en"><span class="part">© <span id="copyright-years">{{startYear}}</span> <a href="https://cyclone9.dev" rel="noopener">{{copyrightHolder}}</a></span><span class="sep" aria-hidden="true"> · </span><span class="part">{{fullName}}</span><span class="sep" aria-hidden="true"> · </span><span class="part">{{versionLabel}}{{version}}</span></p>
 </footer>
+
+<dialog class="install" id="install" aria-labelledby="install-title">
+  <div class="install-head">
+    <h2 id="install-title">{{installTitle}}</h2>
+    <button type="button" class="install-x" id="install-close" aria-label="{{installClose}}" title="{{installClose}}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p>{{installLine}}</p>
+  <ol class="install-steps" id="install-ios" hidden>
+    <li>{{installIosShareBefore}} <svg class="install-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg> {{installIosShareAfter}}</li>
+    <li><bdi dir="ltr">{{installIosAddMenu}}</bdi> {{installIosChoose}}</li>
+    <li><bdi dir="ltr">{{installIosAdd}}</bdi> {{installIosTap}}</li>
+  </ol>
+  <ol class="install-steps" id="install-android" hidden>
+    <li>{{installAndroidMenuBefore}} <svg class="install-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg> {{installAndroidMenuAfter}}</li>
+    <li><bdi dir="ltr">{{installAndroidAddHome}}</bdi> {{installAndroidOr}} <bdi dir="ltr">{{installAndroidInstallApp}}</bdi> ({{installAndroidAddHomeFa}}) {{installAndroidChoose}}</li>
+    <li><bdi dir="ltr">{{installAndroidInstall}}</bdi> ({{installAndroidInstallFa}}) {{installAndroidNot}} <bdi dir="ltr">{{installAndroidShortcut}}</bdi>.</li>
+  </ol>
+  <div class="install-actions">
+    <button type="button" class="primary" id="install-button" hidden>{{installButton}}</button>
+    <button type="button" class="secondary" id="install-later">{{installLater}}</button>
+  </div>
+</dialog>
 
 <button type="button" class="to-top" id="to-top" aria-label="{{toTop}}" title="{{toTop}}">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>

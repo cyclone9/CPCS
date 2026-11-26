@@ -37,12 +37,20 @@ export function assess(banks, { number, ibanOn, iban, manualKey }) {
 }
 
 export const CPCK_PAUSE_MS = 24 * 60 * 60 * 1000;
+export const INSTALL_PAUSE_MS = 30 * CPCK_PAUSE_MS;
 
-/** Whether the CPCK banner stays closed. A future timestamp (clock moved back) doesn't count, so it can't hide the banner for good. */
-export function cpckClosed(stored, now) {
+/** Whether a box closed at the stored timestamp stays closed for pauseMs. A future timestamp (clock moved back) doesn't count, so it can't hide the box for good. */
+export function stillClosed(stored, now, pauseMs) {
   if (!/^\d+$/.test(stored)) return false;
   const age = now - Number(stored);
-  return age >= 0 && age < CPCK_PAUSE_MS;
+  return age >= 0 && age < pauseMs;
+}
+
+/** Which install guide a phone gets: 'ios' (any browser there, none offers an install prompt), 'android', or null for desktops and installed apps. iPadOS in desktop mode reports a Mac, so touch points tell it apart. */
+export function installHint({ ua, maxTouchPoints, standalone }) {
+  if (standalone) return null;
+  if (/iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1)) return 'ios';
+  return /Android/.test(ua) ? 'android' : null;
 }
 
 /** Whether this visit came from the CPCK app. Source and medium both count, so a CPCK link elsewhere doesn't pass; the app can change its campaign and content. */

@@ -1,9 +1,9 @@
 // SVG card -> PNG, entirely in the page. UPNG and pako are classic scripts in vendor/ (window.UPNG).
 
 const FONTS = [
-  [400, 'assets/fonts/Vazirmatn-Regular.ttf'],
-  [500, 'assets/fonts/Vazirmatn-Medium.ttf'],
-  [700, 'assets/fonts/Vazirmatn-Bold.ttf'],
+  [400, 'assets/fonts/Vazirmatn-Regular.woff2'],
+  [500, 'assets/fonts/Vazirmatn-Medium.woff2'],
+  [700, 'assets/fonts/Vazirmatn-Bold.woff2'],
 ];
 
 let fontCss = null;
@@ -21,7 +21,7 @@ function embeddedFonts() {
     FONTS.map(async ([weight, url]) => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`font ${url}: ${res.status}`);
-      return `@font-face{font-family:Vazirmatn;font-weight:${weight};src:url(data:font/ttf;base64,${base64(await res.arrayBuffer())}) format("truetype")}`;
+      return `@font-face{font-family:Vazirmatn;font-weight:${weight};src:url(data:font/woff2;base64,${base64(await res.arrayBuffer())}) format("woff2")}`;
     }),
   ).then((rules) => rules.join(''), (err) => { fontCss = null; throw err; });
   return fontCss;

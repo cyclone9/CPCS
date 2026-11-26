@@ -1,1 +1,1 @@
-try{localStorage.getItem("cpcs-theme")==="light"&&(document.documentElement.dataset.theme="light")}catch{}
+navigator.standalone===!0&&document.documentElement.classList.add("launch-on");try{localStorage.getItem("cpcs-theme")==="light"&&(document.documentElement.dataset.theme="light")}catch{}

@@ -1,23 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cameFromCpck, cpckClosed, CPCK_PAUSE_MS } from '../src/js/model.js';
+import { cameFromCpck, stillClosed, CPCK_PAUSE_MS } from '../src/js/model.js';
 import { S } from '../src/js/strings.js';
 
 const NOW = 1_800_000_000_000;
 
 test('the banner stays closed for 24 hours', () => {
-  assert.equal(cpckClosed(String(NOW), NOW), true);
-  assert.equal(cpckClosed(String(NOW - CPCK_PAUSE_MS + 1), NOW), true);
+  assert.equal(stillClosed(String(NOW), NOW, CPCK_PAUSE_MS), true);
+  assert.equal(stillClosed(String(NOW - CPCK_PAUSE_MS + 1), NOW, CPCK_PAUSE_MS), true);
 });
 
 test('the banner shows again at exactly 24 hours', () => {
-  assert.equal(cpckClosed(String(NOW - CPCK_PAUSE_MS), NOW), false);
-  assert.equal(cpckClosed(String(NOW - CPCK_PAUSE_MS - 1000), NOW), false);
+  assert.equal(stillClosed(String(NOW - CPCK_PAUSE_MS), NOW, CPCK_PAUSE_MS), false);
+  assert.equal(stillClosed(String(NOW - CPCK_PAUSE_MS - 1000), NOW, CPCK_PAUSE_MS), false);
 });
 
 test('missing, garbage or future values show the banner', () => {
   for (const stored of [null, undefined, '', ' ', 'garbage', '12abc', 'NaN', '-5', '1.5', String(NOW + 1)]) {
-    assert.equal(cpckClosed(stored, NOW), false, String(stored));
+    assert.equal(stillClosed(stored, NOW, CPCK_PAUSE_MS), false, String(stored));
   }
 });
 

@@ -2,7 +2,7 @@
 import { S } from './strings.js';
 import { digitsOnly, ibanDigits, groupFour, toPersianDigits, CARD_LENGTH, IBAN_DIGITS } from './validate.js';
 import { selectable, formerName } from './banks.js';
-import { assess, cameFromCpck, cpckClosed, parseChoices } from './model.js';
+import { assess, cameFromCpck, stillClosed, installHint, parseChoices, CPCK_PAUSE_MS, INSTALL_PAUSE_MS } from './model.js';
 import { renderCard, loadLogo, pickForeground } from './card.js';
 import { exportPng } from './export.js';
 import { readShopLogo } from './shop-logo.js';
@@ -351,7 +351,7 @@ function setupCpck() {
   } catch {
     // Storage blocked: show it, unless this URL came from the app.
   }
-  if (!hasApp && !cpckClosed(stored, Date.now())) ui.cpck.hidden = false;
+  if (!hasApp && !stillClosed(stored, Date.now(), CPCK_PAUSE_MS)) ui.cpck.hidden = false;
   ui.cpckClose.addEventListener('click', () => {
     ui.cpck.hidden = true;
     try {
@@ -361,6 +361,64 @@ function setupCpck() {
     }
   });
 }
+
+// The install guide on phones. Only the time it was dismissed is stored.
+function setupInstall() {
+  const dialog = $('install');
+  const button = $('install-button');
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const hint = installHint({ ua: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone });
+  let stored = null;
+  try {
+    stored = localStorage.getItem('cpcs-install-closed');
+  } catch {
+    // Storage blocked: show it.
+  }
+  if (!hint || stillClosed(stored, Date.now(), INSTALL_PAUSE_MS) || typeof dialog.showModal !== 'function') return;
+
+  // Android always gets the menu steps; Chromium may also offer its prompt through beforeinstallprompt, sometimes only
+  // after a while, and then the «نصب» button joins them. Firefox never fires it.
+  let deferred = null;
+  let remember = true;
+  const render = () => {
+    button.hidden = !deferred;
+    $('install-ios').hidden = hint !== 'ios';
+    $('install-android').hidden = hint !== 'android';
+  };
+  if (hint === 'android') {
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      deferred = event;
+      render();
+    });
+    window.addEventListener('appinstalled', () => {
+      remember = false;
+      if (dialog.open) dialog.close();
+    });
+  }
+  button.addEventListener('click', () => {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.finally(() => dialog.close());
+    deferred = null;
+  });
+  $('install-close').addEventListener('click', () => dialog.close());
+  $('install-later').addEventListener('click', () => dialog.close());
+  // Escape, the X, «بعداً» and a settled prompt all end here.
+  dialog.addEventListener('close', () => {
+    if (!remember) return;
+    try {
+      localStorage.setItem('cpcs-install-closed', String(Date.now()));
+    } catch {
+      // Storage blocked: it stays closed for this page only.
+    }
+  });
+  setTimeout(() => {
+    render();
+    dialog.showModal();
+  }, 3000);
+}
+
 
 const CHOICE_RADIOS = ['digits', 'template', 'size'];
 
@@ -441,8 +499,11 @@ function setupToTop() {
 }
 
 async function start() {
+  // Offline copy of the site (sw.js); failing to register only means no offline use.
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   $('copyright-years').textContent = yearRange(new Date().getFullYear());
   setupTheme();
+  setupInstall();
   setupCpck();
   setupChoices();
   setupToTop();
@@ -497,6 +558,8 @@ async function start() {
     // Font failed to load: the fallback font is already measured.
   }
   update();
+  // Lift the iOS launch screen once the tool is drawn, after at least 0.7 s so it doesn't just flicker.
+  setTimeout(() => document.documentElement.classList.add('ready'), Math.max(0, 700 - performance.now()));
 }
 
 start();
