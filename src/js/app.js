@@ -8,6 +8,7 @@ import { exportPng } from './export.js';
 import { readShopLogo } from './shop-logo.js';
 import { createBankPicker } from './bank-picker.js';
 import { yearRange } from './years.js';
+import { setupUpdates } from './updates.js';
 
 const $ = (id) => document.getElementById(id);
 const ui = {
@@ -499,8 +500,9 @@ function setupToTop() {
 }
 
 async function start() {
-  // Offline copy of the site (sw.js); failing to register only means no offline use.
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  setupUpdates(window, () => clearable.some(({ input }) => input.value) ||
+    ui.bank.value !== ui.bank.defaultValue || ui.ibanOn.checked || ui.shopOn.checked ||
+    ui.bluBank.checked || ui.shopLogo.files.length || shopLogo || customColor);
   $('copyright-years').textContent = yearRange(new Date().getFullYear());
   setupTheme();
   setupInstall();
