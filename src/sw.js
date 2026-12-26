@@ -28,7 +28,7 @@ self.addEventListener('fetch', (event) => {
   // sees (bugs.webkit.org 184447), so a Vary check can miss on iOS. The cache is opened by name rather than through
   // the cacheName option of caches.match, which leaves no doubt about which cache answers (MDN Cache.match).
   // Cache first, so the installed app opens at once online too. The cache holds one whole build, so files never mix;
-  // updates.js reloads an idle editor when the new worker takes over.
+  // updates.js offers a reload once the new worker has taken over and finished activating.
   event.respondWith(
     caches.open(CACHE)
       .then((cache) => cache.match(key, { ignoreSearch: navigate, ignoreVary: true }))

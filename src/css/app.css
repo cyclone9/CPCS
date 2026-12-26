@@ -501,7 +501,7 @@ button:active:not(:disabled) { scale: 0.98; }
 .cpck-close::before { content: ""; position: absolute; inset: -0.5rem; }
 .cpck-close svg { display: block; }
 
-/* The install guide, a modal on phones only. ::backdrop inherits the theme tokens in current browsers
+/* Install and update dialogs. ::backdrop inherits the theme tokens in current browsers
    (Chrome 122, Safari 17.4, Firefox 120); older ones show it undimmed. */
 /* Sits low, by the thumb and the browser's own menus that the steps point to. */
 .install {
@@ -559,6 +559,10 @@ button:active:not(:disabled) { scale: 0.98; }
 .install-icon { display: inline-block; vertical-align: -0.2em; color: var(--cpcs-color-accent); }
 .install-actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
 .install-actions button { flex: 1; }
+#update:not([open]) { display: none; }
+#update .install-actions { flex-wrap: wrap; }
+#update .install-actions button { flex: 1 1 7rem; padding-inline: 0.5rem; }
+#update-open { margin-block-start: 0.5rem; }
 
 
 .icon { display: block; }

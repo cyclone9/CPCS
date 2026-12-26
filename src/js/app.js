@@ -415,6 +415,7 @@ function setupInstall() {
     }
   });
   setTimeout(() => {
+    if (!$('update-open').hidden) return;
     render();
     dialog.showModal();
   }, 3000);
@@ -460,7 +461,7 @@ function textDir(value) {
 
 function setupToTop() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const controls = () => document.querySelectorAll('main input, main select, main button, main a, .bottom a');
+  const controls = () => document.querySelectorAll('main input, main select, main button, main a, .bottom a, .bottom button');
   const GAP = 8;
   let queued = false;
 

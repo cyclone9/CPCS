@@ -99,6 +99,12 @@ export const S = {
 
   privacy: 'همه‌چیز در همین مرورگر ساخته می‌شود. شماره، نام و تصویر به هیچ سروری فرستاده و جایی ذخیره نمی‌شود.',
   logosNotice: 'نشان هر بانک، علامت تجاری خود آن بانک است.',
+  updateTitle: 'نسخه‌ی تازه‌ی استودیو کارت آماده است',
+  updateLine: 'با به‌روزرسانی، صفحه دوباره باز می‌شود. می‌توانید بعداً از پایین صفحه برنامه را به‌روز کنید.',
+  updateButton: 'به‌روزرسانی',
+  updateCancel: 'انصراف',
+  updateWarning: 'با به‌روزرسانی، طرح فعلی و اطلاعات فرم پاک می‌شوند. برای نگه داشتن تصویر کارت، «انصراف» را بزنید و اول از طرح خروجی بگیرید.',
+  updateConfirm: 'حذف طرح و به‌روزرسانی',
   installTitle: 'نصب استودیو کارت',
   installLine: 'بعد از نصب، بدون اینترنت هم کار می‌کند.',
   // The English names are the menu items on iOS and in Chrome, which show no Persian there; the page isolates them left to right.

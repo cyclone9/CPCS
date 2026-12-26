@@ -184,7 +184,18 @@
   <p class="motto">{{motto}}</p>
   <p class="links"><a href="https://cyclone9.dev/cpcs" rel="noopener">{{productLink}}</a> · <a href="https://github.com/cyclone9/CPCS" rel="noopener">{{codeLink}}</a> · {{cpckFooter}} <a href="https://cafebazaar.ir/app/ir.cyclone9.cpck" target="_blank" rel="noopener noreferrer">{{cpckBazaar}}</a> · <a href="https://myket.ir/app/ir.cyclone9.cpck" target="_blank" rel="noopener noreferrer">{{cpckMyket}}</a></p>
   <p class="copyright" dir="ltr" lang="en"><span class="part">© <span id="copyright-years">{{startYear}}</span> <a href="https://cyclone9.dev" rel="noopener">{{copyrightHolder}}</a></span><span class="sep" aria-hidden="true"> · </span><span class="part">{{fullName}}</span><span class="sep" aria-hidden="true"> · </span><span class="part">{{versionLabel}}{{version}}</span></p>
+  <button type="button" class="ghost" id="update-open" aria-haspopup="dialog" aria-controls="update" hidden>{{updateButton}}</button>
 </footer>
+
+<dialog class="install" id="update" aria-labelledby="update-title" aria-describedby="update-message">
+  <h2 id="update-title">{{updateTitle}}</h2>
+  <p id="update-message" aria-live="polite" aria-atomic="true">{{updateLine}}</p>
+  <div class="install-actions">
+    <button type="button" class="primary" id="update-apply">{{updateButton}}</button>
+    <button type="button" class="secondary" id="update-cancel" autofocus>{{updateCancel}}</button>
+    <button type="button" class="primary" id="update-confirm" hidden>{{updateConfirm}}</button>
+  </div>
+</dialog>
 
 <dialog class="install" id="install" aria-labelledby="install-title">
   <div class="install-head">

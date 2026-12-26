@@ -2,25 +2,52 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { setupUpdates } from '../src/js/updates.js';
+import { S } from '../src/js/strings.js';
 
-function fixture({ installed = true, draft = false, offline = false } = {}) {
+function worker(state = 'activated') {
+  return Object.assign(new EventTarget(), { state });
+}
+
+function fixture({ installed = true, offline = false } = {}) {
   const win = new EventTarget();
   const workers = new EventTarget();
-  const log = { checks: 0, reloads: 0, registrations: [] };
-  workers.controller = installed ? {} : null;
+  const log = { checks: 0, reloads: 0, opens: 0, registrations: [], draft: false };
+  const nodes = {};
+  const node = (id) => nodes[id] ??= new EventTarget();
+  const click = (id) => node('update-' + id).dispatchEvent(new Event('click'));
+  const dialog = node('update');
+  const install = node('install');
+  const reopen = node('update-open');
+  reopen.hidden = true;
+  dialog.showModal = () => {
+    assert.ok(!install.open && !dialog.open);
+    dialog.open = true;
+    log.opens++;
+  };
+  for (const modal of [dialog, install]) {
+    modal.close = () => {
+      modal.open = false;
+      modal.dispatchEvent(new Event('close'));
+    };
+  }
+  node('update-cancel').focus = () => { log.focus = 'cancel'; };
+  workers.controller = installed ? worker() : null;
+  const registration = { active: workers.controller, update: async () => { log.checks++; } };
   workers.register = async (url, options) => {
     log.registrations.push([url, options]);
     if (offline) throw new Error('offline');
-    return { active: workers.controller, update: async () => { log.checks++; } };
+    return registration;
   };
   win.navigator = { serviceWorker: workers };
   win.document = new EventTarget();
+  win.document.getElementById = node;
   win.location = { reload() { log.reloads++; } };
-  setupUpdates(win, () => draft);
+  win.setInterval = (tick, delay) => Object.assign(log, { tick, delay });
+  setupUpdates(win, () => log.draft);
   return {
-    win, log,
-    activate() {
-      workers.controller = {};
+    win, log, workers, registration, dialog, install, reopen, node, click,
+    activate(next = worker()) {
+      workers.controller = next;
       workers.dispatchEvent(new Event('controllerchange'));
     },
     reconnect() {
@@ -30,47 +57,140 @@ function fixture({ installed = true, draft = false, offline = false } = {}) {
   };
 }
 
-test('first install does not reload, later activation reloads an idle editor once', async () => {
-  const { log, activate } = fixture({ installed: false });
+test('first install, repeated events and losing control never prompt or reload', async () => {
+  const { log, workers, activate, reopen } = fixture({ installed: false });
   await setImmediate();
   assert.deepEqual(log.registrations, [['sw.js', { updateViaCache: 'none' }]]);
   assert.equal(log.checks, 0);
   activate();
-  assert.equal(log.reloads, 0);
+  activate(workers.controller);
+  activate(null);
   activate();
+  assert.equal(log.opens, 0);
+  assert.equal(reopen.hidden, true);
+  assert.equal(log.reloads, 0);
+});
+
+test('waits for activation, ignores a superseded worker and reloads only once on request', () => {
+  const { log, workers, activate, click, reopen } = fixture();
+  const stale = worker('activating');
+  const next = worker('activating');
+  activate(stale);
+  activate(next);
+  stale.state = 'activated';
+  stale.dispatchEvent(new Event('statechange'));
+  assert.equal(log.opens, 0);
+  assert.equal(reopen.hidden, true);
+  next.state = 'activated';
+  next.dispatchEvent(new Event('statechange'));
+  activate(workers.controller);
+  assert.equal(log.opens, 1);
+  assert.equal(log.reloads, 0);
+  click('apply');
+  click('apply');
   activate();
   assert.equal(log.reloads, 1);
 });
 
-test('a card in progress survives activation', () => {
-  const { log, activate } = fixture({ draft: true });
+test('cancel keeps the editor open, reopening checks the current draft and allows backing out again', async () => {
+  const { log, workers, activate, click, dialog, reopen, node } = fixture();
   activate();
+  click('cancel');
+  activate(workers.controller);
+  await log.tick();
+  assert.equal(log.opens, 1);
+  assert.equal(dialog.open, false);
+  assert.equal(reopen.hidden, false);
+  log.draft = true;
+  click('open');
+  click('apply');
+  assert.equal(node('update-message').textContent, S.updateWarning);
+  assert.equal(node('update-confirm').hidden, false);
+  assert.equal(log.focus, 'cancel');
+  click('cancel');
+  assert.equal(log.reloads, 0);
+  click('open');
+  assert.equal(node('update-confirm').hidden, true);
+  assert.equal(node('update-message').textContent, S.updateLine);
+  click('apply');
+  assert.equal(log.reloads, 0);
+  click('confirm');
+  assert.equal(log.reloads, 1);
+});
+
+test('does not stack dialogs or interrupt the install guide before activation', () => {
+  const { log, activate, install, dialog } = fixture();
+  install.open = true;
+  const next = worker('activating');
+  activate(next);
+  install.close();
+  assert.equal(log.opens, 0);
+  install.open = true;
+  next.state = 'activated';
+  next.dispatchEvent(new Event('statechange'));
+  assert.equal(log.opens, 0);
+  install.close();
+  assert.equal(log.opens, 1);
+  activate(null);
+  assert.equal(dialog.open, false);
   assert.equal(log.reloads, 0);
 });
 
-test('checks on startup, return to foreground and restoration from back-forward cache', async () => {
-  const { win, log } = fixture();
+test('checks every five minutes in foreground and catches missed changes on return and page restore', async () => {
+  const { win, log, workers, activate, dialog } = fixture();
   await setImmediate();
   assert.equal(log.checks, 1);
+  assert.equal(log.delay, 300_000);
+  await log.tick();
+  assert.equal(log.checks, 2);
   win.document.hidden = true;
   win.document.dispatchEvent(new Event('visibilitychange'));
-  await setImmediate();
-  assert.equal(log.checks, 1);
+  activate();
+  await log.tick();
+  assert.equal(log.checks, 2);
+  assert.equal(log.opens, 0);
   win.document.hidden = false;
   win.document.dispatchEvent(new Event('visibilitychange'));
   await setImmediate();
+  assert.equal(log.opens, 1);
+  dialog.close(); // Escape
+  workers.controller = worker();
   win.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
   await setImmediate();
-  assert.equal(log.checks, 3);
+  assert.equal(log.checks, 4);
+  assert.equal(log.opens, 2);
   assert.equal(log.reloads, 0);
 });
 
 test('offline registration can recover, simultaneous triggers share a check', async () => {
-  const { log, reconnect } = fixture({ offline: true });
+  const { win, log, reconnect, registration } = fixture({ offline: true });
   await setImmediate();
+  win.navigator.onLine = false;
+  await log.tick();
+  assert.equal(log.registrations.length, 1);
+  win.navigator.onLine = true;
   reconnect();
   reconnect();
   await setImmediate();
   assert.equal(log.checks, 1);
+  registration.installing = worker('installing');
+  await log.tick();
+  assert.equal(log.checks, 1);
+  assert.equal(log.opens, 0);
   assert.equal(log.reloads, 0);
+});
+
+test('without modal support the native fallback still requires draft confirmation', () => {
+  const { win, log, dialog, activate } = fixture();
+  dialog.showModal = undefined;
+  log.draft = true;
+  const prompts = [];
+  win.confirm = (text) => { prompts.push(text); return prompts.length === 1; };
+  activate();
+  assert.equal(prompts[1], S.updateWarning);
+  assert.equal(log.reloads, 0);
+});
+
+test('no service worker support leaves the editor alone', () => {
+  setupUpdates({ navigator: {} });
 });
