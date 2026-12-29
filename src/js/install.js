@@ -31,17 +31,20 @@ function setupCpck(win, $) {
 }
 
 export function setupInstall(win) {
+  const $ = (id) => win.document.getElementById(id);
+  setupCpck(win, $);
+  setupPwaInstall(win, $);
+}
+
+function setupPwaInstall(win, $) {
   // Suppress Chromium's automatic offer even on desktops and during the dismissal period.
   win.addEventListener('beforeinstallprompt', (event) => event.preventDefault());
   const mode = standaloneMode(win);
   const hint = installHint({ ua: win.navigator.userAgent, standalone: mode.matches });
   if (!hint) return;
 
-  const $ = (id) => win.document.getElementById(id);
   const dialog = $('install');
   const button = $('install-button');
-  $('cpck-links').hidden = false;
-  setupCpck(win, $);
 
   let deferred = null;
   let installed = false;
@@ -49,8 +52,6 @@ export function setupInstall(win) {
     installed = true;
     deferred = null;
     button.hidden = true;
-    $('cpck').hidden = true;
-    $('cpck-links').hidden = true;
     if (dialog.open) dialog.close();
   }
   win.addEventListener('appinstalled', hideInstall);

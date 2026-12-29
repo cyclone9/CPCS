@@ -36,8 +36,9 @@ export function assess(banks, { number, ibanOn, iban, manualKey }) {
   return { card, cardMatch, cardUnsupported, cardUnknown, bank, bluBank, ibanCheck, ibanMatch, ibanUnsupported, mismatch, mismatchBank, ready };
 }
 
-export const CPCK_PAUSE_MS = 24 * 60 * 60 * 1000;
-export const INSTALL_PAUSE_MS = 30 * CPCK_PAUSE_MS;
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const CPCK_PAUSE_MS = DAY_MS;
+export const INSTALL_PAUSE_MS = 30 * DAY_MS;
 
 /** Whether a box closed at the stored timestamp stays closed for pauseMs. A future timestamp (clock moved back) doesn't count, so it can't hide the box for good. */
 export function stillClosed(stored, now, pauseMs) {
