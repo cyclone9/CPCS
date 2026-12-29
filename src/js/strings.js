@@ -140,8 +140,7 @@ export const S = {
   cpckFooter: 'کارت‌دان:',
   // The copyright line is English and left to right (owner's exception to the Persian-only interface).
   copyrightHolder: 'CyClone',
-  fullName: 'CPCS - CyClone Power Card Studio',
-  versionLabel: 'Version ',
+  fullName: 'CyClone Power Card Studio',
 
   toTop: 'بازگشت به بالا',
 };

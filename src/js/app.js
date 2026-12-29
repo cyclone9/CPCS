@@ -2,12 +2,13 @@
 import { S } from './strings.js';
 import { digitsOnly, ibanDigits, groupFour, toPersianDigits, CARD_LENGTH, IBAN_DIGITS } from './validate.js';
 import { selectable, formerName } from './banks.js';
-import { assess, cameFromCpck, stillClosed, installHint, parseChoices, CPCK_PAUSE_MS, INSTALL_PAUSE_MS } from './model.js';
+import { assess, parseChoices } from './model.js';
 import { renderCard, loadLogo, pickForeground } from './card.js';
 import { exportPng } from './export.js';
 import { readShopLogo } from './shop-logo.js';
 import { createBankPicker } from './bank-picker.js';
 import { yearRange } from './years.js';
+import { setupInstall } from './install.js';
 import { setupUpdates } from './updates.js';
 
 const $ = (id) => document.getElementById(id);
@@ -42,8 +43,6 @@ const ui = {
   copy: $('copy'),
   exportStatus: $('export-status'),
   theme: $('theme-toggle'),
-  cpck: $('cpck'),
-  cpckClose: $('cpck-close'),
   toTop: $('to-top'),
   top: $('top'),
 };
@@ -340,88 +339,6 @@ function setupTheme() {
   label();
 }
 
-// Only the time the banner was closed and whether the visitor has the app are stored.
-function setupCpck() {
-  const fromApp = cameFromCpck(location.search);
-  let hasApp = fromApp;
-  let stored = null;
-  try {
-    if (fromApp) localStorage.setItem('cpcs-has-cpck', '1');
-    else hasApp = localStorage.getItem('cpcs-has-cpck') === '1';
-    stored = localStorage.getItem('cpcs-cpck-closed');
-  } catch {
-    // Storage blocked: show it, unless this URL came from the app.
-  }
-  if (!hasApp && !stillClosed(stored, Date.now(), CPCK_PAUSE_MS)) ui.cpck.hidden = false;
-  ui.cpckClose.addEventListener('click', () => {
-    ui.cpck.hidden = true;
-    try {
-      localStorage.setItem('cpcs-cpck-closed', String(Date.now()));
-    } catch {
-      // Storage blocked: it stays closed for this page only.
-    }
-  });
-}
-
-// The install guide on phones. Only the time it was dismissed is stored.
-function setupInstall() {
-  const dialog = $('install');
-  const button = $('install-button');
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const hint = installHint({ ua: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone });
-  let stored = null;
-  try {
-    stored = localStorage.getItem('cpcs-install-closed');
-  } catch {
-    // Storage blocked: show it.
-  }
-  if (!hint || stillClosed(stored, Date.now(), INSTALL_PAUSE_MS) || typeof dialog.showModal !== 'function') return;
-
-  // Android always gets the menu steps; Chromium may also offer its prompt through beforeinstallprompt, sometimes only
-  // after a while, and then the «نصب» button joins them. Firefox never fires it.
-  let deferred = null;
-  let remember = true;
-  const render = () => {
-    button.hidden = !deferred;
-    $('install-ios').hidden = hint !== 'ios';
-    $('install-android').hidden = hint !== 'android';
-  };
-  if (hint === 'android') {
-    window.addEventListener('beforeinstallprompt', (event) => {
-      event.preventDefault();
-      deferred = event;
-      render();
-    });
-    window.addEventListener('appinstalled', () => {
-      remember = false;
-      if (dialog.open) dialog.close();
-    });
-  }
-  button.addEventListener('click', () => {
-    if (!deferred) return;
-    deferred.prompt();
-    deferred.userChoice.finally(() => dialog.close());
-    deferred = null;
-  });
-  $('install-close').addEventListener('click', () => dialog.close());
-  $('install-later').addEventListener('click', () => dialog.close());
-  // Escape, the X, «بعداً» and a settled prompt all end here.
-  dialog.addEventListener('close', () => {
-    if (!remember) return;
-    try {
-      localStorage.setItem('cpcs-install-closed', String(Date.now()));
-    } catch {
-      // Storage blocked: it stays closed for this page only.
-    }
-  });
-  setTimeout(() => {
-    if (!$('update-open').hidden) return;
-    render();
-    dialog.showModal();
-  }, 3000);
-}
-
-
 const CHOICE_RADIOS = ['digits', 'template', 'size'];
 
 function saveChoices() {
@@ -501,13 +418,12 @@ function setupToTop() {
 }
 
 async function start() {
+  setupInstall(window);
   setupUpdates(window, () => clearable.some(({ input }) => input.value) ||
     ui.bank.value !== ui.bank.defaultValue || ui.ibanOn.checked || ui.shopOn.checked ||
     ui.bluBank.checked || ui.shopLogo.files.length || shopLogo || customColor);
   $('copyright-years').textContent = yearRange(new Date().getFullYear());
   setupTheme();
-  setupInstall();
-  setupCpck();
   setupChoices();
   setupToTop();
   const fa = (n) => toPersianDigits(String(n));

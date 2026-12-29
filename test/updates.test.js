@@ -8,7 +8,7 @@ function worker(state = 'activated') {
   return Object.assign(new EventTarget(), { state });
 }
 
-function fixture({ installed = true, offline = false } = {}) {
+function fixture({ controlled = true, offline = false, standalone = true, ios = false, ua = 'Windows' } = {}) {
   const win = new EventTarget();
   const workers = new EventTarget();
   const log = { checks: 0, reloads: 0, opens: 0, registrations: [], draft: false };
@@ -31,21 +31,26 @@ function fixture({ installed = true, offline = false } = {}) {
     };
   }
   node('update-cancel').focus = () => { log.focus = 'cancel'; };
-  workers.controller = installed ? worker() : null;
+  workers.controller = controlled ? worker() : null;
   const registration = { active: workers.controller, update: async () => { log.checks++; } };
   workers.register = async (url, options) => {
     log.registrations.push([url, options]);
     if (offline) throw new Error('offline');
     return registration;
   };
-  win.navigator = { serviceWorker: workers };
+  win.navigator = { serviceWorker: workers, userAgent: ua, standalone: ios };
+  const mode = Object.assign(new EventTarget(), { matches: standalone });
+  win.matchMedia = (query) => {
+    assert.equal(query, '(display-mode: standalone)');
+    return mode;
+  };
   win.document = new EventTarget();
   win.document.getElementById = node;
   win.location = { reload() { log.reloads++; } };
   win.setInterval = (tick, delay) => Object.assign(log, { tick, delay });
   setupUpdates(win, () => log.draft);
   return {
-    win, log, workers, registration, dialog, install, reopen, node, click,
+    win, log, workers, registration, dialog, install, reopen, node, click, mode,
     activate(next = worker()) {
       workers.controller = next;
       workers.dispatchEvent(new Event('controllerchange'));
@@ -57,8 +62,54 @@ function fixture({ installed = true, offline = false } = {}) {
   };
 }
 
+test('ordinary desktop, tablet and phone tabs check silently, even when already controlled', async () => {
+  for (const ua of ['Windows', 'Android Tablet', 'Android Mobile', 'iPhone']) {
+    const { win, log, activate, dialog, reopen, click } = fixture({ standalone: false, ua });
+    await setImmediate();
+    assert.equal(log.checks, 1);
+    log.draft = true;
+    win.confirm = () => assert.fail('native update prompt in a regular tab');
+    if (ua === 'iPhone') dialog.showModal = undefined;
+    const next = worker('activating');
+    activate(next);
+    next.state = 'activated';
+    next.dispatchEvent(new Event('statechange'));
+    activate();
+    await log.tick();
+    assert.equal(log.checks, 2);
+    assert.equal(reopen.hidden, true);
+    click('open');
+    click('confirm');
+    assert.equal(log.opens, 0);
+    assert.equal(log.reloads, 0);
+  }
+});
+
+test('iOS home screen apps can update without the CSS standalone signal', () => {
+  const { activate, log, reopen } = fixture({ standalone: false, ios: true, ua: 'iPhone' });
+  activate();
+  assert.equal(log.opens, 1);
+  assert.equal(reopen.hidden, false);
+  assert.equal(log.reloads, 0);
+});
+
+test('moving an installed desktop window into a browser tab clears the offer', () => {
+  const { mode, activate, log, dialog, reopen, click } = fixture();
+  activate();
+  assert.equal(dialog.open, true);
+  mode.matches = false;
+  mode.dispatchEvent(new Event('change'));
+  assert.equal(dialog.open, false);
+  assert.equal(reopen.hidden, true);
+  click('open');
+  click('apply');
+  activate();
+  assert.equal(log.opens, 1);
+  assert.equal(log.reloads, 0);
+});
+
 test('first install, repeated events and losing control never prompt or reload', async () => {
-  const { log, workers, activate, reopen } = fixture({ installed: false });
+  const { log, workers, activate, reopen } = fixture({ controlled: false });
   await setImmediate();
   assert.deepEqual(log.registrations, [['sw.js', { updateViaCache: 'none' }]]);
   assert.equal(log.checks, 0);

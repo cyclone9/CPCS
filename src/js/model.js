@@ -46,11 +46,11 @@ export function stillClosed(stored, now, pauseMs) {
   return age >= 0 && age < pauseMs;
 }
 
-/** Which install guide a phone gets: 'ios' (any browser there, none offers an install prompt), 'android', or null for desktops and installed apps. iPadOS in desktop mode reports a Mac, so touch points tell it apart. */
-export function installHint({ ua, maxTouchPoints, standalone }) {
-  if (standalone) return null;
-  if (/iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1)) return 'ios';
-  return /Android/.test(ua) ? 'android' : null;
+/** Phone browsers only. Touch support and narrow windows also occur on tablets and desktops. */
+export function installHint({ ua, standalone }) {
+  if (standalone || /iPad|Macintosh|Tablet/i.test(ua)) return null;
+  if (/\biPhone\b/i.test(ua)) return 'ios';
+  return /\bAndroid\b/i.test(ua) && /\bMobile\b/i.test(ua) ? 'android' : null;
 }
 
 /** Whether this visit came from the CPCK app. Source and medium both count, so a CPCK link elsewhere doesn't pass; the app can change its campaign and content. */

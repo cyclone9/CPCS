@@ -1,9 +1,11 @@
 import { S } from './strings.js';
+import { standaloneMode } from './install.js';
 
 // Only a replacement controller with a complete offline copy can offer a reload.
 export function setupUpdates(win, hasDraft) {
   const workers = win.navigator.serviceWorker;
   if (!workers) return;
+  const mode = standaloneMode(win);
 
   const { document } = win;
   const $ = (id) => document.getElementById(id);
@@ -19,7 +21,7 @@ export function setupUpdates(win, hasDraft) {
   let reloading = false;
 
   function show() {
-    if (!pending || reopen.hidden || document.hidden || install.open || dialog.open || reloading) return;
+    if (!mode.matches || !pending || reopen.hidden || document.hidden || install.open || dialog.open || reloading) return;
     pending = false;
     message.textContent = S.updateLine;
     apply.hidden = false;
@@ -32,7 +34,7 @@ export function setupUpdates(win, hasDraft) {
   }
 
   function reload() {
-    if (reloading || reopen.hidden || controller !== workers.controller || controller.state !== 'activated') return;
+    if (!mode.matches || reloading || reopen.hidden || controller !== workers.controller || controller.state !== 'activated') return;
     reloading = true;
     win.location.reload();
   }
@@ -55,10 +57,11 @@ export function setupUpdates(win, hasDraft) {
 
   function syncController() {
     const next = workers.controller;
-    if (controller !== next) {
+    if (controller !== next || !mode.matches) {
       const previous = controller;
       controller = next;
-      pending = Boolean(previous && next);
+      // Regular tabs pick up the new cache on their next navigation, without interrupting an edit.
+      pending = Boolean(mode.matches && previous && next);
       reopen.hidden = true;
       if (dialog.open) dialog.close();
       // controllerchange may arrive while the worker is still activating.
@@ -71,6 +74,7 @@ export function setupUpdates(win, hasDraft) {
     show();
   }
   workers.addEventListener('controllerchange', syncController);
+  mode.addEventListener?.('change', syncController);
 
   // An installed app can stay open across many releases without another navigation.
   let checking = false;

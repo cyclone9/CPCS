@@ -653,12 +653,8 @@ button:active:not(:disabled) { scale: 0.98; }
   text-align: center;
   font-size: 0.8125rem;
 }
-/* Break only between the parts, never inside one; on a phone, one part per line. */
+/* Keep the product name and version together when the line wraps. */
 .copyright .part { white-space: nowrap; }
 /* The holder links to cyclone9.dev quietly: the line's own colour, no underline, the accent on hover. */
 .copyright a { color: inherit; text-decoration: none; }
 .copyright a:hover { color: var(--cpcs-color-accent); }
-@media (max-width: 559px) {
-  .copyright .part { display: block; }
-  .copyright .sep { display: none; }
-}
